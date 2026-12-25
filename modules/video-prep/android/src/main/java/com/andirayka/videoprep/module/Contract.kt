@@ -38,7 +38,6 @@ data class VideoInfo(
   val rotation: Int,
   val frameCount: Int?,
   val videoMime: String,
-  val videoBitrate: Int?,
   val hdr: Boolean,
   val audio: AudioInfo?,
 ) {
@@ -52,7 +51,6 @@ data class VideoInfo(
     "rotation" to rotation,
     "frameCount" to frameCount,
     "videoMime" to videoMime,
-    "videoBitrate" to videoBitrate,
     "hdr" to hdr,
     "audio" to audio?.let { mapOf("mime" to it.mime, "bitrate" to it.bitrate) },
   )

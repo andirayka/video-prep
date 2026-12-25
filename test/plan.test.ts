@@ -6,12 +6,14 @@ import type { Plan } from '../src/plan.ts';
 
 const MB = 1_000_000;
 
+const SOURCE_VIDEO_BITRATE = 16_000_000 - 128_000;
+
 /** One minute of 1080p at 16 Mbit/s: 120 MB. */
 function clip(changes: Partial<VideoInfo> = {}): VideoInfo {
   return {
     uri: 'content://test', name: 'clip.mp4', sizeBytes: 120 * MB, durationMs: 60_000,
     storedWidth: 1920, storedHeight: 1080, rotation: 0, frameCount: 1800,
-    videoMime: 'video/avc', videoBitrate: 15_872_000, hdr: false,
+    videoMime: 'video/avc', hdr: false,
     audio: { mime: 'audio/mp4a-latm', bitrate: 128_000 }, ...changes,
   };
 }
@@ -59,7 +61,7 @@ test('an untrimmed video at or under the target is left alone', () => {
 test('a target larger than the source never raises bitrate or resolution', () => {
   const video = clip();
   const plan = encoded(planExport(video, { startMs: 1234, endMs: 11_234 }, 500 * MB, 1000));
-  assert.equal(plan.settings.videoBitrate, video.videoBitrate);
+  assert.equal(plan.settings.videoBitrate, SOURCE_VIDEO_BITRATE);
   assert.equal(shortSide(plan), 1080);
   assert.equal(plan.settings.audioBitrate, null, 'the audio is copied');
 });
@@ -120,7 +122,7 @@ test('the refusal is consistent for odd shapes, rates and lengths', () => {
   for (const changes of [
     { storedWidth: 3840, storedHeight: 2160, frameCount: 3600 },
     { storedWidth: 4000, storedHeight: 360 },
-    { storedWidth: 176, storedHeight: 144, videoBitrate: 80_000, sizeBytes: 1 * MB },
+    { storedWidth: 176, storedHeight: 144, sizeBytes: 1 * MB },
     { audio: null },
     { audio: { mime: 'audio/opus', bitrate: null } },
     { durationMs: 3_600_000, frameCount: 108_000, sizeBytes: 7200 * MB },
@@ -134,7 +136,7 @@ test('the refusal is consistent for odd shapes, rates and lengths', () => {
 
 test('a very short clip keeps the source quality instead of filling the budget', () => {
   const plan = encoded(planExport(clip(), { startMs: 1100, endMs: 1600 }, 8 * MB, 1000));
-  assert.equal(plan.settings.videoBitrate, 15_872_000);
+  assert.equal(plan.settings.videoBitrate, SOURCE_VIDEO_BITRATE);
   assert.ok(plan.estimatedBytes < 1.2 * MB);
 });
 
@@ -180,14 +182,8 @@ test('expensive audio is lowered, and lowered more when bits are scarce', () => 
   assert.equal(encoded(planExport(rich, whole(rich), 6 * MB, 0)).settings.audioBitrate, 64_000);
 });
 
-test('a missing bitrate is worked out from the file size', () => {
-  const video = clip({ videoBitrate: null });
-  const plan = encoded(planExport(video, { startMs: 100, endMs: 10_100 }, 100 * MB, 0));
-  assert.equal(plan.settings.videoBitrate, 15_872_000);
-});
-
 test('a simple video that already needs few bits is not scaled down', () => {
-  const slides = clip({ videoBitrate: 400_000, sizeBytes: 4 * MB });
+  const slides = clip({ sizeBytes: 4 * MB });
   const plan = encoded(planExport(slides, whole(slides), 3.99 * MB, 0));
   assert.equal(shortSide(plan), 1080);
 });

@@ -67,9 +67,8 @@ function sizes(video: VideoInfo) {
   return [{ width: even(width), height: even(height) }, ...smaller];
 }
 
-/** Total and video bitrate of the source, from the file size when the header is silent. */
+/** From the file size: headers often leave the video bitrate out, and some state a wrong one. */
 function sourceVideoBitrate(video: VideoInfo) {
-  if (video.videoBitrate) return video.videoBitrate;
   const total = (video.sizeBytes * 8000) / video.durationMs;
   return Math.max(1, total - (video.audio?.bitrate ?? 0));
 }

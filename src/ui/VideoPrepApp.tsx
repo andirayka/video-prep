@@ -30,10 +30,11 @@ export function VideoPrepApp() {
   }, []);
 
   async function pick() {
-    const picked = await DocumentPicker.getDocumentAsync({ type: 'video/*', copyToCacheDirectory: false });
-    if (picked.canceled) return;
-    setOpening(true);
     try {
+      // Not copied into the app: a copy of a long video takes time and doubles the space it needs.
+      const picked = await DocumentPicker.getDocumentAsync({ type: 'video/*', copyToCacheDirectory: false });
+      if (picked.canceled) return;
+      setOpening(true);
       const video = await VideoPrep.inspect(picked.assets[0].uri);
       setProblem(null);
       setDraft({ video, trim: { startMs: 0, endMs: video.durationMs }, target: '10' });
@@ -62,7 +63,7 @@ export function VideoPrepApp() {
       );
     case 'failed':
       return (
-        <Notice {...ERROR_TEXT[state.code]} bad detail={state.detail}>
+        <Notice {...ERROR_TEXT[state.code]} bad>
           <Button testID="back" title="Back" onPress={back} />
         </Notice>
       );
@@ -112,12 +113,11 @@ export function VideoPrepApp() {
   );
 }
 
-function Notice(props: { title: string; help: string; bad?: boolean; detail?: string; children?: React.ReactNode }) {
+function Notice(props: { title: string; help: string; bad?: boolean; children?: React.ReactNode }) {
   return (
     <Screen title={props.title} actions={props.children}>
       <View style={[styles.bar, { backgroundColor: props.bad ? COLORS.bad : COLORS.action }]} />
       <Text testID="help" style={styles.help}>{props.help}</Text>
-      {props.detail && <Text testID="detail" style={styles.detail}>{props.detail}</Text>}
     </Screen>
   );
 }
@@ -149,7 +149,6 @@ function RunningScreen({ state }: { state: Extract<ExportState, { status: 'runni
 const styles = StyleSheet.create({
   bar: { width: 64, height: 8, borderRadius: 4 },
   help: { fontSize: 22, lineHeight: 30, color: COLORS.ink },
-  detail: { fontSize: 14, color: COLORS.muted },
   percent: { fontSize: 72, fontWeight: '800', color: COLORS.ink, fontVariant: ['tabular-nums'] },
   track: { height: 20, borderRadius: 10, backgroundColor: COLORS.soft, overflow: 'hidden' },
   done: { height: '100%', backgroundColor: COLORS.action },

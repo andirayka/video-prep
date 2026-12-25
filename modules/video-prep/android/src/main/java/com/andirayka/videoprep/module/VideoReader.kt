@@ -80,7 +80,6 @@ class VideoReader(private val context: Context) {
       rotation = video.int(MediaFormat.KEY_ROTATION) ?: 0,
       frameCount = frames,
       videoMime = video.getString(MediaFormat.KEY_MIME)!!,
-      videoBitrate = video.int(MediaFormat.KEY_BIT_RATE)?.takeIf { it > 0 },
       hdr = transfer == MediaFormat.COLOR_TRANSFER_ST2084 || transfer == MediaFormat.COLOR_TRANSFER_HLG,
       audio = audio?.let {
         AudioInfo(it.getString(MediaFormat.KEY_MIME)!!, it.int(MediaFormat.KEY_BIT_RATE)?.takeIf { rate -> rate > 0 })

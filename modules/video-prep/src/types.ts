@@ -14,9 +14,8 @@ export type VideoInfo = {
   /** Real number of frames. Null when Android cannot tell. */
   frameCount: number | null;
   videoMime: string;
-  /** Bits per second, null when the file does not say. */
-  videoBitrate: number | null;
   hdr: boolean;
+  /** `bitrate` is in bits per second, null when the file does not say. */
   audio: { mime: string; bitrate: number | null } | null;
 };
 
@@ -74,6 +73,7 @@ export type ExportState =
       /** Null when the result was found again after the process was restarted. */
       videoStream: 'copied' | 'encoded' | null;
     }
+  /** `detail` is the exception chain, for logs. Show the sentence for `code` to people. */
   | { status: 'failed'; code: ErrorCode; detail: string }
   | { status: 'cancelled' }
   /** The process died during an export. The partial file is already deleted. */

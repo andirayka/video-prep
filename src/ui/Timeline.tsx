@@ -99,7 +99,7 @@ function TrimHandle(props: Props & { handle: Handle; left: number; msPerPoint: n
         if (nativeEvent.actionName === 'later-second') nudge(10);
         if (nativeEvent.actionName === 'earlier-second') nudge(-10);
       }}
-      hitSlop={{ top: 12, bottom: 12 }}
+      hitSlop={{ top: 12, bottom: 12, [handle === 'start' ? 'left' : 'right']: 8 }}
       style={[styles.handle, handle === 'start' ? styles.startHandle : styles.endHandle, { left }]}
     >
       <View style={styles.grip} />

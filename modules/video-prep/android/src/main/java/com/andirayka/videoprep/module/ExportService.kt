@@ -59,11 +59,14 @@ class ExportService : Service() {
   private val poll = object : Runnable {
     override fun run() {
       val job = Exports.job ?: return
-      val known = transformer?.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE
-      val next = ExportState.Running(job.sourceName, if (known) holder.progress / 100.0 else null, pass)
-      if (next != Exports.state) {
-        Exports.set(next)
-        notifications().notify(RUNNING_NOTIFICATION, runningNotification(next))
+      // Null while the finished file is checked. The last progress stays on screen.
+      transformer?.let {
+        val known = it.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE
+        val next = ExportState.Running(job.sourceName, if (known) holder.progress / 100.0 else null, pass)
+        if (next != Exports.state) {
+          Exports.set(next)
+          notifications().notify(RUNNING_NOTIFICATION, runningNotification(next))
+        }
       }
       main.postDelayed(this, POLL_MS)
     }

@@ -182,7 +182,7 @@ function describe(plan: Plan | null, video: VideoInfo): [string, string] {
 }
 
 const styles = StyleSheet.create({
-  picture: { height: 170, borderRadius: 14, backgroundColor: COLORS.ink, resizeMode: 'contain' },
+  picture: { height: 140, borderRadius: 14, backgroundColor: COLORS.ink, resizeMode: 'contain' },
   times: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   time: { fontSize: 20, fontWeight: '700', color: COLORS.ink, fontVariant: ['tabular-nums'] },
   length: { fontSize: 18, color: COLORS.muted, fontVariant: ['tabular-nums'] },

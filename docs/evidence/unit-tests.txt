@@ -1,0 +1,43 @@
+v25.9.0
+
+> video-prep@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ lowers the bitrate first, and the resolution only when the bitrate no longer carries it (0.65ms)
+✔ every encode plan is estimated under its target (0.707667ms)
+✔ a larger target never gives a smaller picture (0.233958ms)
+✔ an untrimmed video at or under the target is left alone (0.068459ms)
+✔ a target larger than the source never raises bitrate or resolution (0.059666ms)
+✔ a cut on a key frame is copied when it fits (0.057833ms)
+✔ a cut away from a key frame is encoded, and names the start that would allow a copy (0.041458ms)
+✔ an unknown key frame is never treated as a safe place to cut (0.038375ms)
+✔ no copy is offered when copying would miss the target (0.0575ms)
+✔ streams that not every phone can play are encoded, not copied (0.092875ms)
+✔ a target that is too small is refused with a size and a length that do work (0.075084ms)
+✔ a target below the container overhead is refused without a possible length (0.039417ms)
+✔ the refusal is consistent for odd shapes, rates and lengths (0.201041ms)
+✔ a very short clip keeps the source quality instead of filling the budget (0.072542ms)
+✔ a rotated portrait video is planned the way it is seen (0.3985ms)
+✔ sides are even, because H.264 encoders need that (0.178208ms)
+✔ a variable frame rate is measured by counting frames (0.162125ms)
+✔ a silent video spends everything on the picture (0.0745ms)
+✔ expensive audio is lowered, and lowered more when bits are scarce (0.046083ms)
+✔ a simple video that already needs few bits is not scaled down (0.0455ms)
+✔ a trim outside the video or a zero target is a programming error (0.198125ms)
+✔ the quality limits are ordered (0.024542ms)
+✔ handles move in readable steps (0.627ms)
+✔ handles never cross and never leave the video (0.074291ms)
+✔ the end handle reaches the real end, which is not on a step (0.046ms)
+✔ a video shorter than the minimum keeps its whole length (0.0535ms)
+✔ every error code has a sentence, and unknown errors become "failed" (0.092208ms)
+✔ Kotlin knows exactly the same error codes (0.362584ms)
+✔ times and sizes are readable (0.09075ms)
+✔ target sizes accept a comma and refuse nonsense (0.112958ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77.421041

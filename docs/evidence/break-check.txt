@@ -1,0 +1,29 @@
+Each rule was broken on purpose, the tests were run, and the rule was restored.
+
+== Ignore the rotation
+   video.rotation % 180 === 0  ->  true
+✖ a rotated portrait video is planned the way it is seen (0.818458ms)
+ℹ pass 29
+ℹ fail 1
+
+== Copy from any start
+   Math.abs(trim.startMs - keyFrameMs) < 0.5  ->  true
+✖ a target larger than the source never raises bitrate or resolution (0.455125ms)
+✖ a cut away from a key frame is encoded, and names the start that would allow a copy (0.0875ms)
+✖ a very short clip keeps the source quality instead of filling the budget (0.080917ms)
+ℹ pass 27
+ℹ fail 3
+
+== Allow more bits than the source has
+   Math.min(sourceBitrate, mediaBitrate - audio.bitrate)  ->  mediaBitrate - audio.bitrate
+✖ a target larger than the source never raises bitrate or resolution (0.46075ms)
+✖ a very short clip keeps the source quality instead of filling the budget (0.08075ms)
+ℹ pass 28
+ℹ fail 2
+
+== Let the handles cross
+   Math.max(0, trim.endMs - gap)  ->  durationMs
+✖ handles never cross and never leave the video (0.412667ms)
+✖ a video shorter than the minimum keeps its whole length (0.268542ms)
+ℹ pass 28
+ℹ fail 2
