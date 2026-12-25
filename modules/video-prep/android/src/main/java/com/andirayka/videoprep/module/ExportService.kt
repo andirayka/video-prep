@@ -53,6 +53,7 @@ class ExportService : Service() {
   }
   private var transformer: Transformer? = null
   private var lastStartId = 0
+  private var taken: Job? = null
   private var pass = 1
   private val holder = ProgressHolder()
 
@@ -95,7 +96,13 @@ class ExportService : Service() {
       return START_NOT_STICKY
     }
     val job = Exports.job
-    if (job == null) stop() else prepare(job) // null: cancelled before the service came up
+    if (job == null) {
+      stop() // cancelled before the service came up
+    } else if (job !== taken) {
+      // After a quick cancel and a new start, two start commands can find the same job.
+      taken = job
+      prepare(job)
+    }
     // Not sticky: a restarted process could not continue the file, only start over unasked.
     return START_NOT_STICKY
   }

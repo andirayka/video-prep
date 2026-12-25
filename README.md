@@ -84,6 +84,7 @@ read in December 2026:
 
 - Android 15 and later have a `mediaProcessing` service type. All services of that type share
   6 hours in every 24. Then `onTimeout` is called and the service has a few seconds to stop.
+  Bringing the app to the foreground resets that time.
 - Android 14 needs a declared type too, but does not have that one. Local file processing falls
   under `dataSync`, so this app uses `dataSync` before Android 15.
 - An app that targets Android 14 or later must also declare its service types in the Play Console.
