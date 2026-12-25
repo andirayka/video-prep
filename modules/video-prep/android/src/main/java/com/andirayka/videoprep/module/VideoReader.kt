@@ -46,7 +46,6 @@ class VideoReader(private val context: Context) {
       else retriever.setDataSource(file.fileDescriptor, file.startOffset, file.declaredLength)
       block(retriever)
     } catch (error: RuntimeException) {
-      if (error is VideoPrepException) throw error
       throw VideoPrepException(ErrorCode.SOURCE_UNREADABLE, "Not a readable video", error)
     } finally {
       retriever.release()
