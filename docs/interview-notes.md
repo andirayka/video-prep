@@ -30,8 +30,8 @@ process dies, nothing resumes. The next start deletes the partial file and says 
 **6. How do you turn Media3's errors into something people understand?**
 [`Errors.kt`](../modules/video-prep/android/src/main/java/com/andirayka/videoprep/module/Errors.kt)
 maps every exception to one of eleven codes. The most specific facts come first: a full disk shows
-up as several different errors, and a read error means "deleted" or "damaged" depending on whether
-the file still opens. A unit test checks that Kotlin, TypeScript and the texts have the same codes.
+up as several different errors, so after a failed write the code looks at the free space. A read
+error means "deleted" or "damaged" depending on whether the file still opens. A unit test checks that Kotlin, TypeScript and the texts have the same codes.
 
 **7. Is the native code thread-safe?**
 It avoids the question: all state is on the main thread, which is also where Transformer reports.
@@ -40,5 +40,5 @@ File reading runs on one worker thread, and its answer is dropped if the export 
 main thread, which is a shortcut I would revisit.
 
 **8. What is weakest here?**
-The Kotlin code has no unit tests, and the emulator and phone checks have not been run yet. The
-quality limits are rules of thumb. HDR, 4K and vendor encoders can only be judged on real phones.
+The Kotlin code has no unit tests, the emulator check has not passed yet, and the phone checks have
+not been run. The quality limits are rules of thumb. HDR, 4K and vendor encoders can only be judged on real phones.

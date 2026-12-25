@@ -1,6 +1,6 @@
 # video-prep
 
-Status: built and unit tested. The emulator and phone checks have not been run yet.
+Status: built and unit tested. The emulator check has not passed yet, and the phone checks have not been run.
 
 A phone video is often too large to send, and shrinking one fails in ways that depend on the
 file, the phone and what Android does to the app meanwhile. This is a small React Native
@@ -40,8 +40,12 @@ and cleans up. The contract between them is one file:
 | Anything else that can be watchable | `encode`: the source size first, then 1080, 720, 540, 480 or 360 on the short side |
 | Not watchable even at the smallest size | `refused`, with the smallest size and the longest clip that do work |
 
-It never asks for more bits or pixels than the source has. "Watchable" means at least 0.04 bits
-per pixel per frame, and it aims for 0.08. Those two numbers are rules of thumb, not measurements.
+It never asks for more bits than the source has, or for a larger picture than the source shows,
+apart from rounding odd sides to even ones. "Watchable" means at least 0.04 bits per pixel per
+frame, and it aims for 0.08. A source that has fewer bits than that only needs as many as it has.
+Those two numbers are rules of thumb, not measurements.
+
+A video whose pixels are not square is always converted, because Media3 does not copy those.
 
 ### Why the start of the cut matters
 
@@ -67,7 +71,7 @@ end of a cut has no such problem in a video without B-frames: later frames are s
 | Codec missing on this phone | `unsupported_codec` | no file |
 | HDR that this phone cannot convert | `hdr_unsupported` | no file |
 | Disk full, before or during the export | `no_space` | no file |
-| Still over the limit after a second, lower try | `over_target` | no file |
+| Still over the limit after one corrected encode | `over_target` | no file |
 | Android's time limit for the service | `time_limit` | no file |
 | User cancels | state `cancelled` | no file |
 | Process killed | state `interrupted` at the next start | partial file until then |
@@ -106,15 +110,17 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk
 npm run verify:emulator    # DEVICE=emulator-5556 to choose one
 ```
 
-This has not been run yet. It needs a booted emulator, the release APK, and `ffmpeg` and `ffprobe`
+This has not passed yet. It needs a booted emulator, the release APK, and `ffmpeg` and `ffprobe`
 on the computer with `libx264` and `libx265` (`brew install ffmpeg`). It generates its videos,
 drives the app through the real file picker, pulls the results and judges them with ffprobe:
 
 - a cut at a key frame has the same compressed frames as the original, by hash;
+- a cut between key frames starts with the picture the original has at that moment;
 - length within one frame at each end of the cut (2/30 s), and size at or under the target;
 - a rotated portrait video is still upright, by the colour at its top and bottom;
 - a silent video stays silent, and damaged files are refused;
-- cancel leaves no file; a kill leaves a partial file, and the next start removes it;
+- cancel while the file is being written leaves no file; a kill leaves a partial file, and the next
+  start removes it;
 - an export finishes in the background, with the right service type and moving progress;
 - a deleted original and an HDR video have a defined end.
 
@@ -144,13 +150,20 @@ adb shell device_config delete activity_manager media_processing_fgs_timeout_dur
 
 ## Known limits
 
-- The Kotlin code has no unit tests. The emulator check is what covers it, apart from the full
-  disk, the time limit, unsupported codecs and the `busy` answer.
+- The Kotlin code has no unit tests. The emulator check is what covers it, and it leaves out:
+  - the full disk, the time limit, unsupported codecs, and the `busy` and `not_allowed` answers;
+  - the encode after a file that came out too large, and `over_target`;
+  - a cancel in the short moment when Media3 closes the file, which a script cannot hit reliably,
+    and a cancel from the notification;
+  - notifications that are not allowed, and a reload of the JavaScript during an export;
+  - a finished file that is found again after the process died;
+  - videos whose pixels are not square.
 - A copied clip can end a few frames early if the source has B-frames, because copying stops at the
   first frame, in stored order, that lies past the end.
 - The size of a copy is estimated from the average bitrate. If it comes out over the limit, the app
   encodes instead.
-- Results are H.264 with the file index at the end. That suits sending a file, not streaming it.
+- Converted videos are H.264. A copy keeps its codec, so an HEVC video stays HEVC. The file index is
+  at the end, which suits sending a file, not streaming it.
 - On a long video one step of a finger is more than 0.1 s. The accessibility actions move exactly
   0.1 s or 1 s. There is no zoom on the timeline and no video preview.
 - Finished files stay in the app's folder until the app is uninstalled.
