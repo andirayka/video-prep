@@ -1,0 +1,101 @@
+{
+  "environment": {
+    "date": "2026-12-25T09:40:03.141Z",
+    "device": "sdk_gphone64_arm64 (emulator: true)",
+    "apiLevel": 36,
+    "build": "release APK, arm64-v8a",
+    "versions": {
+      "expo": "58.1.5",
+      "react-native": "0.88.2",
+      "react": "19.3.0",
+      "media3": "1.11.2"
+    },
+    "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "unchanged": true,
+  "copy": {
+    "sizeBytes": 7309631,
+    "seconds": 7,
+    "videoSeconds": 7,
+    "codec": "h264",
+    "transfer": "bt709",
+    "rotation": 0,
+    "width": 1920,
+    "height": 1080,
+    "audio": "aac"
+  },
+  "exactCut": {
+    "sizeBytes": 6973360,
+    "seconds": 6.932,
+    "videoSeconds": 6.9,
+    "codec": "h264",
+    "transfer": "bt709",
+    "rotation": 0,
+    "width": 1920,
+    "height": 1080,
+    "audio": "aac"
+  },
+  "copyFromKeyFrame": {
+    "sizeBytes": 8255999,
+    "seconds": 8.032041,
+    "videoSeconds": 8,
+    "codec": "h264",
+    "transfer": "bt709",
+    "rotation": 0,
+    "width": 1920,
+    "height": 1080,
+    "audio": "aac"
+  },
+  "refused": true,
+  "landscape": {
+    "sizeBytes": 1849176,
+    "seconds": 12.010708,
+    "videoSeconds": 12,
+    "codec": "h264",
+    "transfer": "bt709",
+    "rotation": 0,
+    "width": 812,
+    "height": 456,
+    "audio": "aac"
+  },
+  "portrait": {
+    "sizeBytes": 1867099,
+    "seconds": 12.010708,
+    "videoSeconds": 12,
+    "codec": "h264",
+    "transfer": "bt709",
+    "rotation": -90,
+    "width": 436,
+    "height": 774,
+    "audio": "aac"
+  },
+  "silent": {
+    "sizeBytes": 1849784,
+    "seconds": 12,
+    "videoSeconds": 12,
+    "codec": "h264",
+    "transfer": "bt709",
+    "rotation": 0,
+    "width": 914,
+    "height": 514,
+    "audio": null
+  },
+  "corrupt": true,
+  "cutoff": true,
+  "cancel": true,
+  "killed": true,
+  "background": {
+    "sizeBytes": 9270714,
+    "seconds": 60.02,
+    "videoSeconds": 60,
+    "codec": "h264",
+    "transfer": "bt709",
+    "rotation": 0,
+    "width": 810,
+    "height": 454,
+    "audio": "aac"
+  },
+  "missingBefore": true,
+  "missingDuring": "The original video is gone",
+  "hdr": "This phone cannot convert HDR video"
+}

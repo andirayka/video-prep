@@ -1,0 +1,44 @@
+{"date":"2026-12-25T09:40:03.141Z","device":"sdk_gphone64_arm64 (emulator: true)","apiLevel":36,"build":"release APK, arm64-v8a","versions":{"expo":"58.1.5","react-native":"0.88.2","react":"19.3.0","media3":"1.11.2"},"ffmpeg":"ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers"}
+making the test videos
+
+0. control: a video that already fits is left alone
+  PASS the app offers no export and makes no file
+
+1. a cut at a key frame is copied, not converted
+  PASS 0 to 7 s: all 210 compressed frames are identical to the original's
+
+2. a cut between key frames: convert, or start at the key frame before it
+  PASS 5.1 s to the end: converted, starts exactly there
+  PASS moved to the key frame at 4 s: 240 identical frames
+
+3. small targets
+  PASS Use at least 0.6 MB, or keep at most 0:01.9.
+  PASS 12.4 MB to 1849176 bytes, limit 2 MB, 812x456 (last passes: pass 1: 2030475 bytes, then pass 2: 1849176 bytes)
+
+4. a rotated portrait video stays upright
+  PASS 436x774, red still on top
+
+5. a silent video
+  PASS exported, and no audio track was invented
+
+6. damaged files
+  PASS half a download is refused when it is opened
+  PASS a video whose data stops half way: refused during the export, no file left
+
+7. cancel
+  PASS the partial file existed, and is gone
+
+8. the process dies in the middle
+  PASS the partial file was left by the kill, removed by the next start, and the app says so
+
+9. in the background
+  PASS service type 8192, progress 3 4 5 7 8 9 10 12 13 14 16 17 18 20 21 22 24 25 26 28 30 31 32 33 34 36 37 38 39 40 42 43 45 47 48 49 51 52 53 55 56 57 59 61 63 64 65 67 68 69 71 72 73 74 75 77 78 80 81 82 84 85 86 87 88 89 91 92 94 95 96 97 99 1 2 3 4 6 7 9 10 11 13 14 15 16 18 20 21 22 24 25 27 28 31 33 35 37 38 40 41 42 43 44 46 48 49 50 51 53 54 56 57 59 61 62 63 64 66 67 69 71 73 74 75 76 77 79 80 81 82 83 84 85 87 88 89 90 91 92 94 95 96 97 98 99, then the notification
+
+10. the original disappears
+  PASS deleted before the export: refused, no file
+  PASS deleted during the export: "The original video is gone"
+
+11. HDR
+  PASS this emulator cannot convert HDR; the app says so and leaves no file
+
+ALL CHECKS PASSED

@@ -35,6 +35,8 @@ import androidx.media3.transformer.VideoEncoderSettings
 import java.io.RandomAccessFile
 import java.util.concurrent.Executors
 import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 private const val RUNNING_NOTIFICATION = 1
 private const val DONE_NOTIFICATION = 2
@@ -136,7 +138,8 @@ class ExportService : Service() {
     }
   }
 
-  private fun run(job: Job, source: VideoInfo, copy: Boolean, videoBitrate: Int?) {
+  /** [pixels] is the share of the planned number of pixels to keep. */
+  private fun run(job: Job, source: VideoInfo, copy: Boolean, videoBitrate: Int?, pixels: Double = 1.0) {
     val started = Transformer.Builder(this)
       // The default reserves 400 KB at the start of the file so that it can play while it downloads.
       // That is a large part of a small target, and we send whole files.
@@ -167,13 +170,13 @@ class ExportService : Service() {
       started.setEncoderFactory(encoders.build())
     }
     try {
-      transformer = started.build().also { it.start(composition(job, source, copy), job.partial.path) }
+      transformer = started.build().also { it.start(composition(job, source, copy, pixels), job.partial.path) }
     } catch (error: RuntimeException) {
       failed(job, error, source.hdr)
     }
   }
 
-  private fun composition(job: Job, source: VideoInfo, copy: Boolean): Composition {
+  private fun composition(job: Job, source: VideoInfo, copy: Boolean, pixels: Double): Composition {
     val trim = job.request.trim
     val clip = MediaItem.ClippingConfiguration.Builder()
       // Microseconds: a key frame time rounded to milliseconds can land just before the key frame,
@@ -187,8 +190,9 @@ class ExportService : Service() {
     )
     if (!copy) {
       val encode = job.request.encode!!
+      fun side(planned: Int) = if (pixels == 1.0) planned else max(2, (planned * sqrt(pixels) / 2).roundToInt() * 2)
       // Effects see upright frames, so these are the sides the viewer sees.
-      val resize = Presentation.createForWidthAndHeight(encode.width, encode.height, Presentation.LAYOUT_STRETCH_TO_FIT)
+      val resize = Presentation.createForWidthAndHeight(side(encode.width), side(encode.height), Presentation.LAYOUT_STRETCH_TO_FIT)
       item.setEffects(Effects(emptyList(), listOf(resize)))
     }
     val items = listOf(item.build())
@@ -219,21 +223,24 @@ class ExportService : Service() {
         result.sizeBytes <= job.request.maxBytes -> {
           release()
           Exports.complete(this, result, source, if (copy) "copied" else "encoded")
-          if (inBackground()) notifications().notify(DONE_NOTIFICATION, doneNotification(result.name))
+          val done = Exports.state as? ExportState.Done // not when the last rename failed
+          if (done != null && inBackground()) notifications().notify(DONE_NOTIFICATION, doneNotification(done.result.name))
           stop()
         }
         // One corrected encode. After a copy, the planned encode comes first.
         encode != null && pass < (if (job.request.copy) 3 else 2) -> {
           pass++
-          val next = if (copy) encode.videoBitrate
+          if (copy) run(job, source, copy = false, videoBitrate = encode.videoBitrate)
           else {
             // Only the picture can shrink, so sound and index come off first. Then aim a little lower.
             // A single frame has no bitrate; the picture is then nearly the whole file.
             val videoBytes = if (madeBitrate > 0) madeBitrate * result.durationMs / 8000 else result.sizeBytes.toDouble()
             val room = job.request.maxBytes - (result.sizeBytes - videoBytes)
-            (videoBitrate!! * room / videoBytes * 0.92).toInt().coerceAtLeast(1)
+            // Below a quarter it would be a thumbnail; then it is better to fail as over the target.
+            val share = (room / videoBytes * 0.92).coerceIn(0.25, 1.0)
+            // An encoder at its lowest quality ignores a lower bitrate, so the picture shrinks as well.
+            run(job, source, copy = false, videoBitrate = max(1, (videoBitrate!! * share).toInt()), pixels = share)
           }
-          run(job, source, copy = false, videoBitrate = next)
         }
         else -> failed(
           job,
@@ -262,6 +269,7 @@ class ExportService : Service() {
       error,
       hdr,
       sourceStillOpens = { reader.opens(job.source) },
+      sourceIsWhole = { reader.readsTo(job.source, job.request.trim.endMs) },
       diskIsFull = { job.partial.parentFile!!.usableSpace < SPARE_BYTES },
     )
     Exports.fail(this, ExportState.Failed(code, describe(error)))

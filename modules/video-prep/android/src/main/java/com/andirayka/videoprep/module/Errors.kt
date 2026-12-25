@@ -28,6 +28,7 @@ fun errorCodeOf(
   error: Throwable,
   hdr: Boolean,
   sourceStillOpens: () -> Boolean,
+  sourceIsWhole: () -> Boolean,
   diskIsFull: () -> Boolean,
 ): ErrorCode {
   val causes = error.causes().toList()
@@ -53,6 +54,13 @@ fun errorCodeOf(
     ExportException.ERROR_CODE_ENCODER_INIT_FAILED,
     ExportException.ERROR_CODE_ENCODING_FORMAT_UNSUPPORTED,
     -> if (hdr) ErrorCode.HDR_UNSUPPORTED else ErrorCode.UNSUPPORTED_CODEC
+
+    // When the data stops half way, Media3 sees no error. It waits for more, and gives up after 25 s.
+    ExportException.ERROR_CODE_MUXING_TIMEOUT -> when {
+      !sourceStillOpens() -> ErrorCode.SOURCE_MISSING
+      !sourceIsWhole() -> ErrorCode.SOURCE_UNREADABLE
+      else -> ErrorCode.FAILED
+    }
 
     // A failed write reaches us as text only, without an error number, so ask the disk itself.
     ExportException.ERROR_CODE_MUXING_FAILED -> if (diskIsFull()) ErrorCode.NO_SPACE else ErrorCode.FAILED

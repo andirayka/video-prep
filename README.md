@@ -1,13 +1,17 @@
 # video-prep
 
-Status: built and unit tested. The emulator check has not passed yet, and the phone checks have not been run.
+Status: built, unit tested, and checked on an Android 16 emulator. Nothing has run on a phone yet.
 
 A phone video is often too large to send, and shrinking one fails in ways that depend on the
 file, the phone and what Android does to the app meanwhile. This is a small React Native
 (Android) app around one native module that trims a video, gets it under a size you choose, and
 gives every failure a defined end.
 
-There are no screenshots yet: the emulator check makes them.
+| Cut and choose a size | The result | A damaged original |
+| --- | --- | --- |
+| ![A strip of pictures with two handles, a target of 25 MB, and the plan: about 7.2 MB in full quality](docs/screenshots/2-trim.png) | ![The new file with 7.3 MB next to the original with 12.4 MB](docs/screenshots/3-result.png) | ![This video is damaged. It cannot be read to the end](docs/screenshots/5-damaged.png) |
+
+The videos are generated test patterns.
 
 ## How it works
 
@@ -110,7 +114,7 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk
 npm run verify:emulator    # DEVICE=emulator-5556 to choose one
 ```
 
-This has not passed yet. It needs a booted emulator, the release APK, and `ffmpeg` and `ffprobe`
+The last run passed every step ([output](docs/evidence/verify-emulator.log)). It needs a booted emulator, the release APK, and `ffmpeg` and `ffprobe`
 on the computer with `libx264` and `libx265` (`brew install ffmpeg`). It generates its videos,
 drives the app through the real file picker, pulls the results and judges them with ffprobe:
 
@@ -122,7 +126,13 @@ drives the app through the real file picker, pulls the results and judges them w
 - cancel while the file is being written leaves no file; a kill leaves a partial file, and the next
   start removes it;
 - an export finishes in the background, with the right service type and moving progress;
-- a deleted original and an HDR video have a defined end.
+- a deleted original and an HDR video have a defined end. This emulator cannot convert HDR, so what
+  passed is the clear refusal, not the conversion.
+
+Running it for the first time found bugs that the unit tests could not see. A second try with
+only a lower bitrate gave the same file size, so it now also makes the picture smaller. A file whose
+data stops half way ended as "The export failed" and not as damaged. The notification showed the name
+of the unfinished file.
 
 It uninstalls the app and deletes its test videos at the end.
 
@@ -152,7 +162,7 @@ adb shell device_config delete activity_manager media_processing_fgs_timeout_dur
 
 - The Kotlin code has no unit tests. The emulator check is what covers it, and it leaves out:
   - the full disk, the time limit, unsupported codecs, and the `busy` and `not_allowed` answers;
-  - the encode after a file that came out too large, and `over_target`;
+  - `over_target`, and an encode after a copy that came out too large;
   - a cancel in the short moment when Media3 closes the file, which a script cannot hit reliably,
     and a cancel from the notification;
   - notifications that are not allowed, and a reload of the JavaScript during an export;
@@ -162,6 +172,8 @@ adb shell device_config delete activity_manager media_processing_fgs_timeout_dur
   first frame, in stored order, that lies past the end.
 - The size of a copy is estimated from the average bitrate. If it comes out over the limit, the app
   encodes instead.
+- A video whose data stops half way is recognised only after about 25 seconds, when Media3 gives up
+  waiting for more.
 - Converted videos are H.264. A copy keeps its codec, so an HEVC video stays HEVC. The file index is
   at the end, which suits sending a file, not streaming it.
 - On a long video one step of a finger is more than 0.1 s. The accessibility actions move exactly

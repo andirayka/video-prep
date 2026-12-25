@@ -128,7 +128,9 @@ async function startExport() {
 
 /** The first export asks for permission to show notifications; `pm grant` has answered already. */
 async function finishedFile(ms = SLOW) {
-  await waitForTitle('Ready to send', ms);
+  // While it runs, the screen cannot be searched and has no title for us. Any other end is a failure.
+  const end = await waitFor('the export to end', () => [title()].find((t) => t && t !== 'Trim and shrink'), ms);
+  assert.equal(end, 'Ready to send', shell('logcat -d -s VideoPrep').split('\n').slice(-5).join('\n'));
   const name = textOf('result-name')!;
   assert.deepEqual(partials(), [], 'no partial file is left');
   const local = pull(name);
@@ -266,7 +268,8 @@ async function run() {
   assert.equal(small.made.codec, 'h264');
   assert.ok(small.made.height < 1080);
   assert.equal(small.made.audio, 'aac');
-  pass('landscape', `12.4 MB to ${small.made.sizeBytes} bytes, limit 2 MB, ${small.made.width}x${small.made.height}`, small.made);
+  const passes = shell('logcat -d -s VideoPrep').match(/pass \d: \d+ bytes/g)?.slice(-2).join(', then ');
+  pass('landscape', `12.4 MB to ${small.made.sizeBytes} bytes, limit 2 MB, ${small.made.width}x${small.made.height} (last passes: ${passes})`, small.made);
   await newVideo();
 
   log('\n4. a rotated portrait video stays upright');
@@ -364,6 +367,7 @@ async function run() {
     return shell('dumpsys notification --noredact').includes('Your video is ready');
   }, SLOW);
   assert.ok(seen.filter((p) => p > 0 && p < 100).length >= 3, `progress seen: ${seen}`);
+  assert.match(shell('dumpsys notification --noredact'), /android\.text=String \([^)\n]*-small(-\d+)?\.mp4\)/, 'the notification names the finished file');
   assert.equal(pid(), running, 'the same process finished the export');
   openApp();
   const background = await finishedFile();

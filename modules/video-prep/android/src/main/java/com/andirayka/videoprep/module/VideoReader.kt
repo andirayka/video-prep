@@ -122,6 +122,18 @@ class VideoReader(private val context: Context) {
     extractor.sampleTime.coerceAtLeast(0) / 1000.0
   }
 
+  /** Can the last key frame before this time still be read? Not in a file whose data stops earlier. */
+  fun readsTo(uri: Uri, endMs: Double): Boolean = try {
+    withExtractor(uri) { extractor, _ ->
+      val (index, _) = extractor.track("video/") ?: return@withExtractor false
+      extractor.selectTrack(index)
+      extractor.seekTo(Math.round(endMs * 1000), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+      extractor.sampleTime >= 0
+    }
+  } catch (error: VideoPrepException) {
+    false
+  }
+
   fun thumbnails(uri: Uri, count: Int, heightPx: Int): List<String?> = withRetriever(uri) { retriever ->
     val folder = File(context.cacheDir, "thumbnails").apply {
       deleteRecursively()

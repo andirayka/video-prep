@@ -3,7 +3,7 @@
 **1. How do you get a video under 10 MB?**
 Divide the bits by the seconds, subtract the audio and the file index, and keep 5% back. Then take
 the largest picture that this bitrate can carry (`planEncode` in [`src/plan.ts`](../src/plan.ts)).
-Kotlin measures the finished file and tries once more, lower, if the encoder overshot (`check` in
+Kotlin measures the finished file and tries once more, with a lower bitrate and a smaller picture, if the encoder overshot (`check` in
 [`ExportService.kt`](../modules/video-prep/android/src/main/java/com/andirayka/videoprep/module/ExportService.kt)).
 
 **2. Why is one trim instant and another slow?**
@@ -40,5 +40,4 @@ File reading runs on one worker thread, and its answer is dropped if the export 
 main thread, which is a shortcut I would revisit.
 
 **8. What is weakest here?**
-The Kotlin code has no unit tests, the emulator check has not passed yet, and the phone checks have
-not been run. The quality limits are rules of thumb. HDR, 4K and vendor encoders can only be judged on real phones.
+The Kotlin code has no unit tests, and nothing has run on a phone. The quality limits are rules of thumb. HDR, 4K and vendor encoders can only be judged on real phones.
