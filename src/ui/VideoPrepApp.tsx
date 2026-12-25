@@ -138,7 +138,7 @@ function RunningScreen({ state }: { state: Extract<ExportState, { status: 'runni
         <View style={[styles.done, { width: `${percent ?? 0}%` }]} />
       </View>
       <Text style={styles.help}>
-        {state.pass === 2
+        {state.pass > 1
           ? 'The first try came out too large. Trying again with a lower quality.'
           : `${state.sourceName}\nYou can leave the app. It goes on in the background.`}
       </Text>

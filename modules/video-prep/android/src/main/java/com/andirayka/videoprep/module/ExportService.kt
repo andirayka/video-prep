@@ -146,7 +146,7 @@ class ExportService : Service() {
           // Media3 still reports an export that was cancelled while it closed the file.
           if (Exports.job !== job) return
           transformer = null
-          check(job, source, copy, videoBitrate)
+          check(job, source, copy, videoBitrate, exportResult.averageVideoBitrate)
         }
 
         override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
@@ -201,7 +201,7 @@ class ExportService : Service() {
   }
 
   /** Judges the finished file by reading it, not by what Media3 reports. */
-  private fun check(job: Job, source: VideoInfo, copy: Boolean, videoBitrate: Int?) {
+  private fun check(job: Job, source: VideoInfo, copy: Boolean, videoBitrate: Int?, madeBitrate: Int) {
     background(job, source.hdr, work = {
       // Read only: "rw" would make the file again if a cancel has just deleted it.
       RandomAccessFile(job.partial, "r").use { it.fd.sync() }
@@ -222,11 +222,17 @@ class ExportService : Service() {
           if (inBackground()) notifications().notify(DONE_NOTIFICATION, doneNotification(result.name))
           stop()
         }
-        pass == 1 && encode != null -> {
-          pass = 2
-          // The encoder overshot by a known factor. Aim lower by that factor and a little more.
+        // One corrected encode. After a copy, the planned encode comes first.
+        encode != null && pass < (if (job.request.copy) 3 else 2) -> {
+          pass++
           val next = if (copy) encode.videoBitrate
-          else (videoBitrate!! * job.request.maxBytes / result.sizeBytes * 0.92).toInt()
+          else {
+            // Only the picture can shrink, so sound and index come off first. Then aim a little lower.
+            // A single frame has no bitrate; the picture is then nearly the whole file.
+            val videoBytes = if (madeBitrate > 0) madeBitrate * result.durationMs / 8000 else result.sizeBytes.toDouble()
+            val room = job.request.maxBytes - (result.sizeBytes - videoBytes)
+            (videoBitrate!! * room / videoBytes * 0.92).toInt().coerceAtLeast(1)
+          }
           run(job, source, copy = false, videoBitrate = next)
         }
         else -> failed(
@@ -313,7 +319,7 @@ class ExportService : Service() {
       this, 0, Intent(this, ExportService::class.java).setAction(CANCEL), PendingIntent.FLAG_IMMUTABLE,
     )
     return builder("Preparing your video")
-      .setContentText(if (state?.pass == 2) "Second try, to get it small enough" else state?.sourceName)
+      .setContentText(if (state != null && state.pass > 1) "Trying again, to get it small enough" else state?.sourceName)
       .setProgress(100, percent ?: 0, percent == null)
       .setOngoing(true)
       .setOnlyAlertOnce(true)

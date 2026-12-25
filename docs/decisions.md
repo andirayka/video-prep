@@ -19,8 +19,9 @@ no native code in it, so its edge cases are ordinary unit tests, and the screen 
 estimate while a finger is still moving.
 
 A plan is a prediction: an encoder treats a bitrate as a goal. So Kotlin measures the finished file.
-If it is too large, it tries once more with the bitrate lowered by the measured overshoot. If that
-is still too large, the export fails. A file over the limit is never delivered.
+If a copy is too large, it encodes as planned. If an encode is too large, it tries once more with a
+video bitrate lowered by the measured overshoot of the picture, because sound and index do not
+shrink. If that is still too large, the export fails. A file over the limit is never delivered.
 
 **Rejected:** planning in Kotlin. The screen would need a native call for every step of a drag, and
 the tests would need Gradle. **Rejected:** trusting the first result, or retrying until it fits.

@@ -65,7 +65,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 /** Pushed on every change and readable at any time, so a restarted screen can catch up. */
 export type ExportState =
   | { status: 'idle' }
-  /** `progress` is 0 to 1, or null while Media3 cannot tell yet. Pass 2 follows a file that came out too large. */
+  /** `progress` is 0 to 1, or null while Media3 cannot tell yet. Every pass after the first follows a file that came out too large. */
   | { status: 'running'; sourceName: string; progress: number | null; pass: number }
   | {
       status: 'done';
@@ -88,7 +88,7 @@ export type VideoPrep = {
   keyFrameBefore(uri: string, atMs: number): Promise<number>;
   /** File URIs of small pictures, evenly spread. Null where a picture could not be read. */
   thumbnails(uri: string, count: number, heightPx: number): Promise<(string | null)[]>;
-  /** Resolves once the export has been accepted. Rejects with `busy` or `not_allowed`. */
+  /** Resolves once the export has been accepted. Rejects with `busy`, `source_missing` or `not_allowed`. */
   startExport(request: ExportRequest): Promise<void>;
   /** Resolves after the partial file is deleted. */
   cancelExport(): Promise<void>;
