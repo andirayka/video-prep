@@ -54,6 +54,7 @@ function pull(name: string) {
 }
 
 // ---- driving the app ----
+// Swipes use pixels of the 720 x 1600 screen this was written for.
 
 async function pick(local: string, button = 'pick') {
   const remote = push(local);
@@ -86,7 +87,7 @@ const seconds = (shown: string) => {
 
 /** Drags a handle like a finger does and returns the time the app then shows. */
 async function drag(handle: 'start' | 'end', toSeconds: number, clipSeconds: number) {
-  shell('input swipe 350 500 350 1100 200'); // back to the top of the screen
+  shell('input swipe 350 300 350 900 200'); // back to the top, starting on the picture and not on a handle
   const start = await find('trim-start');
   const end = byId('trim-end')!;
   const at = { start: seconds((await find('start-time')).text), end: seconds((await find('end-time')).text) };
@@ -210,7 +211,8 @@ async function run() {
   assert.ok(from % GOP > 0.2, 'the start must not be on a key frame');
   await setTarget('25');
   const wantedKey = Math.floor(from / GOP) * GOP;
-  assert.equal((await find('copy-from')).text || byId('copy-from')!.desc, `Start at 0:0${wantedKey}.0 to keep full quality`);
+  await find('copy-from');
+  assert.ok(nodes().some((n) => n.text === `Start at 0:0${wantedKey}.0 to keep full quality`));
   await startExport();
   const exact = await finishedFile();
   assertClip(exact.made, CLIP_SECONDS - from, 25);
