@@ -38,12 +38,15 @@ const partialSize = () => {
   return name ? Number(shell(`stat -c %s "${EXPORTS}/${name}"`)) : 0;
 };
 
-function push(local: string) {
+async function push(local: string) {
   const remote = `${ON_DEVICE}/${basename(local)}`;
   adb('push', local, remote);
   // The newest file comes first in the picker.
   shell(`touch ${remote}`);
   shell(`am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://${remote}`);
+  await waitFor(`Android to index ${basename(local)}`, () => shell(
+    `content query --uri content://media/external/file --projection is_pending --where "_data like '%/${basename(ON_DEVICE)}/${basename(local)}'"`,
+  ).includes('is_pending=0'));
   return remote;
 }
 
@@ -57,14 +60,22 @@ function pull(name: string) {
 // Swipes use pixels of the 720 x 1600 screen this was written for.
 
 async function pick(local: string, button = 'pick') {
-  const remote = push(local);
-  await tap(button);
-  let tries = 0;
-  const file = await waitFor(`${basename(local)} in the system picker`, () => {
-    const node = nodes().find((n) => n.text === basename(local));
-    if (!node && ++tries % 5 === 0) shell('input swipe 350 1100 350 600 300');
-    return node;
-  }, 60_000);
+  const remote = await push(local);
+  // Right after a file arrives, the picker may show its old list and never refresh it. Opening it again does.
+  let file: ReturnType<typeof nodes>[number] | undefined;
+  for (let attempt = 1; !file; attempt++) {
+    await tap(button);
+    let tries = 0;
+    file = await waitFor(`${basename(local)} in the system picker`, () => {
+      const node = nodes().find((n) => n.text === basename(local));
+      if (!node && ++tries % 5 === 0) shell('input swipe 350 1100 350 600 300');
+      return node;
+    }, 20_000).catch((error) => {
+      if (attempt === 3) throw error;
+      shell('input keyevent KEYCODE_BACK');
+      return undefined;
+    });
+  }
   const { x, y } = centre(file);
   shell(`input tap ${x} ${y}`);
   return remote;
