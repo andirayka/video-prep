@@ -87,7 +87,8 @@ object Exports {
   }
 
   private fun freeName(folder: File, sourceName: String): File {
-    val base = sourceName.substringBeforeLast('.').replace(Regex("[^\\p{L}\\p{N} _-]"), "_").take(80).ifBlank { "video" }
+    // 60 characters of up to 3 bytes each: a file name can hold 255 bytes.
+    val base = sourceName.substringBeforeLast('.').replace(Regex("[^\\p{L}\\p{N} _-]"), "_").take(60).ifBlank { "video" }
     return generateSequence(1) { it + 1 }
       .map { File(folder, if (it == 1) "$base-small.mp4" else "$base-small-$it.mp4") }
       .first { !it.exists() }

@@ -143,11 +143,14 @@ class ExportService : Service() {
       .setMuxerFactory(InAppMp4Muxer.Factory().setAttemptStreamableOutputEnabled(false))
       .addListener(object : Transformer.Listener {
         override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+          // Media3 still reports an export that was cancelled while it closed the file.
+          if (Exports.job !== job) return
           transformer = null
           check(job, source, copy, videoBitrate)
         }
 
         override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+          if (Exports.job !== job) return
           transformer = null
           failed(job, exportException, source.hdr)
         }
@@ -200,7 +203,8 @@ class ExportService : Service() {
   /** Judges the finished file by reading it, not by what Media3 reports. */
   private fun check(job: Job, source: VideoInfo, copy: Boolean, videoBitrate: Int?) {
     background(job, source.hdr, work = {
-      RandomAccessFile(job.partial, "rw").use { it.fd.sync() }
+      // Read only: "rw" would make the file again if a cancel has just deleted it.
+      RandomAccessFile(job.partial, "r").use { it.fd.sync() }
       val result = reader.read(Uri.fromFile(job.partial))
       val wanted = job.request.trim.endMs - job.request.trim.startMs
       if (result.durationMs < wanted - max(500.0, wanted * 0.02)) {
@@ -248,7 +252,12 @@ class ExportService : Service() {
     if (Exports.job !== job) return
     Log.w(TAG, "export failed", error)
     release()
-    val code = errorCodeOf(error, hdr) { reader.opens(job.source) }
+    val code = errorCodeOf(
+      error,
+      hdr,
+      sourceStillOpens = { reader.opens(job.source) },
+      diskIsFull = { job.partial.parentFile!!.usableSpace < SPARE_BYTES },
+    )
     Exports.fail(this, ExportState.Failed(code, describe(error)))
     stop()
   }
@@ -262,7 +271,12 @@ class ExportService : Service() {
   /** Stops Media3. It does not delete its output; [Exports] does. */
   fun release() {
     main.removeCallbacks(poll)
-    transformer?.cancel()
+    try {
+      transformer?.cancel()
+    } catch (error: RuntimeException) {
+      // A codec that fails while it is released. The export must still get its end.
+      Log.w(TAG, "cancel failed", error)
+    }
     transformer = null
   }
 
@@ -276,7 +290,9 @@ class ExportService : Service() {
 
   override fun onDestroy() {
     release()
-    if (Exports.job != null) Exports.fail(this, ExportState.Failed(ErrorCode.FAILED, "The service was stopped"))
+    // A newer job belongs to the next instance of this service.
+    val job = Exports.job
+    if (job != null && job === taken) Exports.fail(this, ExportState.Failed(ErrorCode.FAILED, "The service was stopped"))
     if (wakeLock.isHeld) wakeLock.release()
     worker.shutdown()
     if (current === this) current = null

@@ -24,7 +24,12 @@ private fun Throwable.causes() = generateSequence(this) { it.cause }.take(20)
  * Turns any failure of an export into one code. The order matters: a full disk and a vanished
  * file both surface as several different Media3 errors, so the specific facts are checked first.
  */
-fun errorCodeOf(error: Throwable, hdr: Boolean, sourceStillOpens: () -> Boolean): ErrorCode {
+fun errorCodeOf(
+  error: Throwable,
+  hdr: Boolean,
+  sourceStillOpens: () -> Boolean,
+  diskIsFull: () -> Boolean,
+): ErrorCode {
   val causes = error.causes().toList()
   causes.filterIsInstance<VideoPrepException>().firstOrNull()?.let { return it.error }
   if (causes.any { it is ErrnoException && it.errno == OsConstants.ENOSPC || it.message?.contains("ENOSPC") == true }) {
@@ -48,6 +53,9 @@ fun errorCodeOf(error: Throwable, hdr: Boolean, sourceStillOpens: () -> Boolean)
     ExportException.ERROR_CODE_ENCODER_INIT_FAILED,
     ExportException.ERROR_CODE_ENCODING_FORMAT_UNSUPPORTED,
     -> if (hdr) ErrorCode.HDR_UNSUPPORTED else ErrorCode.UNSUPPORTED_CODEC
+
+    // A failed write reaches us as text only, without an error number, so ask the disk itself.
+    ExportException.ERROR_CODE_MUXING_FAILED -> if (diskIsFull()) ErrorCode.NO_SPACE else ErrorCode.FAILED
 
     // Tone mapping runs in the OpenGL step.
     ExportException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED -> if (hdr) ErrorCode.HDR_UNSUPPORTED else ErrorCode.FAILED
