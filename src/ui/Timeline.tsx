@@ -8,6 +8,8 @@ import { COLORS } from './theme';
 
 const HANDLE = 40;
 const HEIGHT = 88;
+/** A finger that moves less than this only touches the handle. A touch must not move a start that is off the steps. */
+const TOUCH = 4;
 
 type Props = {
   durationMs: number;
@@ -60,8 +62,11 @@ function TrimHandle(props: Props & { handle: Handle; left: number; msPerPoint: n
   });
   const responder = useMemo(() => {
     let from = 0;
+    let dragging = false;
     const position = () => (handle === 'start' ? latest.current.trim.startMs : latest.current.trim.endMs);
     const moveBy = (points: number) => {
+      dragging ||= Math.abs(points) >= TOUCH;
+      if (!dragging) return;
       const { trim: now, durationMs, msPerPoint, onChange } = latest.current;
       const next = moveHandle(now, handle, from + points * msPerPoint, durationMs);
       if (next.startMs !== now.startMs || next.endMs !== now.endMs) onChange(next);
@@ -72,6 +77,7 @@ function TrimHandle(props: Props & { handle: Handle; left: number; msPerPoint: n
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         from = position();
+        dragging = false;
       },
       onPanResponderMove: (_, gesture) => moveBy(gesture.dx),
       // A busy phone can skip the last moves, and `dx` does not include where the finger was lifted.
