@@ -107,9 +107,13 @@ async function drag(handle: 'start' | 'end', toSeconds: number, clipSeconds: num
   const { x, y } = centre(handle === 'start' ? start : end);
   const toX = Math.round(x + (toSeconds - at[handle]) * pixelsPerSecond);
   shell(`input swipe ${x} ${y} ${toX} ${y} 900`);
+  // On a slow emulator the app is still working through the swipe, so wait until the time rests.
+  let last = at[handle];
   const now = await waitFor('the handle to have moved', () => {
     const shown = seconds(textOf(`${handle}-time`)!);
-    return shown !== at[handle] && { shown };
+    const rests = shown === last;
+    last = shown;
+    return rests && shown !== at[handle] && { shown };
   });
   assert.ok(Math.abs(now.shown - toSeconds) < 0.4, `dragged ${handle} to ${toSeconds}, got ${now.shown}`);
   return now.shown;
