@@ -61,20 +61,33 @@ export const byId = (id: string) => nodes().find((n) => n.id === id);
 export const textOf = (id: string) => byId(id)?.text;
 export const centre = (n: Node) => ({ x: Math.round((n.left + n.right) / 2), y: Math.round((n.top + n.bottom) / 2) });
 
+/** True once a node is where it was at the last look. A page glides on after a swipe, and a tap would miss. */
+function resting() {
+  let last = '';
+  return (node: Node) => {
+    const here = `${node.left} ${node.top}`;
+    const rests = here === last;
+    last = here;
+    return rests;
+  };
+}
+
 /** Finds a node, scrolling down for it if needed. */
 export async function find(id: string): Promise<Node> {
   let tries = 0;
+  const rests = resting();
   return waitFor(`"${id}" on screen`, () => {
     const node = byId(id);
     if (!node && ++tries % 4 === 0) shell('input swipe 350 900 350 500 300');
-    return node;
+    return node && rests(node) && node;
   });
 }
 
 export async function tap(id: string) {
+  const rests = resting();
   const { x, y } = centre(await waitFor(`"${id}" to be enabled`, () => {
     const node = byId(id);
-    return node?.enabled && node;
+    return node?.enabled && rests(node) && node;
   }));
   shell(`input tap ${x} ${y}`);
 }
