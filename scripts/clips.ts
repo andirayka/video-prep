@@ -99,6 +99,22 @@ export function topAndBottom(path: string) {
   return [colour('0'), colour('ih*3/4')];
 }
 
+/** The number of the source frame that looks most like the first frame of a clip made from it. */
+export function firstFrameInSource(clip: string, source: string) {
+  const size = 320 * 180;
+  const grey = (path: string, ...only: string[]) =>
+    ffmpeg('-i', path, '-map', '0:v', ...only, '-vf', 'scale=320:180:flags=area,format=gray', '-fps_mode', 'passthrough', '-f', 'rawvideo', '-');
+  const first = grey(clip, '-frames:v', '1');
+  const all = grey(source);
+  let best = { frame: -1, difference: Infinity };
+  for (let frame = 0; frame < all.length / size; frame++) {
+    let difference = 0;
+    for (let i = 0; i < size; i++) difference += Math.abs(first[i] - all[frame * size + i]);
+    if (difference < best.difference) best = { frame, difference };
+  }
+  return best.frame;
+}
+
 /** Decodes everything. Throws if any frame is broken. */
 export function decodes(path: string) {
   execFileSync('ffmpeg', ['-v', 'error', '-xerror', '-i', path, '-f', 'null', '-'], { stdio: 'pipe' });

@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { CLIP_SECONDS, decodes, FPS, GOP, makeClips, packets, probe, topAndBottom } from './clips.ts';
+import { CLIP_SECONDS, decodes, firstFrameInSource, FPS, GOP, makeClips, packets, probe, topAndBottom } from './clips.ts';
 import {
   adb, APP, byId, centre, find, nodes, openApp, pid, screenshot, shell, tap, textOf, title, waitFor, waitForTitle,
 } from './device.ts';
@@ -231,7 +231,7 @@ async function run() {
   await startExport();
   const exact = await finishedFile();
   assertClip(exact.made, CLIP_SECONDS - from, 25);
-  assert.notEqual(packets(exact.local)[0].hash, original.find((p) => p.seconds >= wantedKey)!.hash);
+  assert.equal(firstFrameInSource(exact.local, clips.landscape), Math.round(from * FPS), 'the first picture is the one at the cut');
   pass('exactCut', `${from} s to the end: converted, starts exactly there`, exact.made);
   await newVideo();
   await pick(clips.landscape);
@@ -420,11 +420,11 @@ async function run() {
   }
 }
 
-/** Our service, if Android has it in the foreground, with its type as a number. */
+/** Our service, if Android has it in the foreground, with its type as a number. Android 14 prints the type without 0x. */
 function serviceForeground() {
   const dump = shell(`dumpsys activity services ${APP}`);
   if (!/isForeground=true/.test(dump)) return undefined;
-  return { type: Number(dump.match(/isForeground=true.*?types=(0x[0-9a-f]+)/s)?.[1] ?? NaN) };
+  return { type: Number(`0x${dump.match(/isForeground=true.*?types=(?:0x)?([0-9a-f]+)/is)?.[1]}`) };
 }
 
 async function restart() {
