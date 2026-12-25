@@ -9,6 +9,8 @@ export type VideoInfo = {
   /** As stored in the file. A phone held upright stores a landscape picture plus a rotation. */
   storedWidth: number;
   storedHeight: number;
+  /** Width of one stored pixel divided by its height. 1 for almost every video. */
+  pixelRatio: number;
   /** Clockwise degrees a player turns the stored picture: 0, 90, 180 or 270. */
   rotation: number;
   /** Real number of frames. Null when Android cannot tell. */
@@ -23,7 +25,7 @@ export type VideoInfo = {
 export type Trim = { startMs: number; endMs: number };
 
 export type EncodeSettings = {
-  /** As the viewer sees it, after rotation. */
+  /** As the viewer sees it, with square pixels and after rotation. */
   width: number;
   height: number;
   videoBitrate: number;
@@ -38,7 +40,7 @@ export type ExportRequest = {
   maxBytes: number;
   /** Used to check free space before starting. */
   estimatedBytes: number;
-  /** Copy the streams. Only valid when the trim starts on a key frame. */
+  /** Copy the streams. Only valid when the trim starts on a key frame and the pixels are square. */
   copy: boolean;
   /** How to encode. With `copy`, the fallback if the copied file is over the limit. */
   encode: EncodeSettings | null;

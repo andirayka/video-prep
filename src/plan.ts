@@ -38,11 +38,14 @@ export type Plan =
   /** Cannot be watchable at this size. Says what would work. */
   | { kind: 'refused'; minBytes: number; maxDurationMs: number };
 
-/** The size a viewer sees. A 90 or 270 degree rotation swaps the stored sides. */
-export function displaySize(video: Pick<VideoInfo, 'storedWidth' | 'storedHeight' | 'rotation'>) {
-  return video.rotation % 180 === 0
-    ? { width: video.storedWidth, height: video.storedHeight }
-    : { width: video.storedHeight, height: video.storedWidth };
+/**
+ * The size a viewer sees. Pixels that are not square are stretched along their longer side, so no
+ * detail is lost. A 90 or 270 degree rotation swaps the sides.
+ */
+export function displaySize(video: Pick<VideoInfo, 'storedWidth' | 'storedHeight' | 'pixelRatio' | 'rotation'>) {
+  const width = Math.round(video.storedWidth * Math.max(1, video.pixelRatio));
+  const height = Math.round(video.storedHeight / Math.min(1, video.pixelRatio));
+  return video.rotation % 180 === 0 ? { width, height } : { width: height, height: width };
 }
 
 /**
@@ -97,6 +100,7 @@ export function planExport(video: VideoInfo, trim: Trim, maxBytes: number, keyFr
   const copyBytes = (ms: number) => Math.round((video.sizeBytes * ms) / video.durationMs) + FIXED_BYTES;
   const canCopyFrom = (startMs: number) =>
     COPYABLE_VIDEO.includes(video.videoMime) &&
+    video.pixelRatio === 1 && // Media3 converts every other video, whatever we ask for
     (!video.audio || video.audio.mime === AAC) &&
     copyBytes(trim.endMs - startMs) * COPY_MARGIN <= maxBytes;
 

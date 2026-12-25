@@ -1,3 +1,5 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.andirayka.videoprep.module
 
 import android.content.Context
@@ -8,6 +10,8 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.media3.common.util.MediaFormatUtil
+import androidx.media3.inspector.MediaExtractorCompat
 import java.io.File
 import java.io.IOException
 
@@ -76,6 +80,7 @@ class VideoReader(private val context: Context) {
       durationMs = durationMs,
       storedWidth = video.getInteger(MediaFormat.KEY_WIDTH),
       storedHeight = video.getInteger(MediaFormat.KEY_HEIGHT),
+      pixelRatio = pixelRatio(uri),
       rotation = video.int(MediaFormat.KEY_ROTATION) ?: 0,
       frameCount = frames,
       videoMime = video.getString(MediaFormat.KEY_MIME)!!,
@@ -84,6 +89,22 @@ class VideoReader(private val context: Context) {
         AudioInfo(it.getString(MediaFormat.KEY_MIME)!!, it.int(MediaFormat.KEY_BIT_RATE)?.takeIf { rate -> rate > 0 })
       },
     )
+  }
+
+  /**
+   * Media3's own answer, because Media3 converts every video whose pixels are not square.
+   * Android's extractor does not read this from MP4 files before Android 12.
+   */
+  private fun pixelRatio(uri: Uri): Double {
+    val extractor = MediaExtractorCompat(context)
+    try {
+      extractor.setDataSource(context, uri, null)
+      val video = (0 until extractor.trackCount).map(extractor::getTrackFormat)
+        .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+      return video?.getFloat(MediaFormatUtil.KEY_PIXEL_WIDTH_HEIGHT_RATIO_FLOAT)?.toDouble() ?: 1.0
+    } finally {
+      extractor.release()
+    }
   }
 
   fun name(uri: Uri): String {

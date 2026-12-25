@@ -12,7 +12,7 @@ const SOURCE_VIDEO_BITRATE = 16_000_000 - 128_000;
 function clip(changes: Partial<VideoInfo> = {}): VideoInfo {
   return {
     uri: 'content://test', name: 'clip.mp4', sizeBytes: 120 * MB, durationMs: 60_000,
-    storedWidth: 1920, storedHeight: 1080, rotation: 0, frameCount: 1800,
+    storedWidth: 1920, storedHeight: 1080, pixelRatio: 1, rotation: 0, frameCount: 1800,
     videoMime: 'video/avc', hdr: false,
     audio: { mime: 'audio/mp4a-latm', bitrate: 128_000 }, ...changes,
   };
@@ -147,6 +147,16 @@ test('a rotated portrait video is planned the way it is seen', () => {
   assert.deepEqual(displaySize(clip({ rotation: 180 })), { width: 1920, height: 1080 });
   const { settings } = encoded(planExport(upright, whole(upright), 25 * MB, 0));
   assert.deepEqual([settings.width, settings.height], [720, 1280]);
+});
+
+test('pixels that are not square are planned the way they are seen, and never copied', () => {
+  const wide = clip({ storedWidth: 1440, pixelRatio: Math.fround(4 / 3) });
+  assert.deepEqual(displaySize(wide), { width: 1920, height: 1080 });
+  assert.deepEqual(displaySize({ ...wide, rotation: 90 }), { width: 1080, height: 1920 });
+  assert.deepEqual(displaySize(clip({ storedHeight: 540, pixelRatio: 0.5 })), { width: 1920, height: 1080 });
+  const plan = encoded(planExport(wide, { startMs: 0, endMs: 10_000 }, 100 * MB, 0));
+  assert.deepEqual([plan.settings.width, plan.settings.height, plan.copyFromMs], [1920, 1080, null]);
+  assert.equal(encoded(planExport(wide, { startMs: 2500, endMs: 12_000 }, 100 * MB, 2000)).copyFromMs, null);
 });
 
 test('sides are even, because H.264 encoders need that', () => {
