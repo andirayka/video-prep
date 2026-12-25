@@ -24,7 +24,8 @@ export type Node = {
   left: number; top: number; right: number; bottom: number;
 };
 
-/** Everything on screen now. Empty while something animates; callers poll. */
+/** Everything on screen now. Empty while something animates; callers poll.
+ * Android also lists what is scrolled out of sight, with its bottom above its top. A tap there hits something else. */
 export function nodes(): Node[] {
   let xml = '';
   try {
@@ -39,7 +40,7 @@ export function nodes(): Node[] {
       text: attr('text'), desc: attr('content-desc'), id: attr('resource-id'), enabled: attr('enabled') === 'true',
       left, top, right, bottom,
     };
-  });
+  }).filter((node) => node.bottom > node.top);
 }
 
 export async function waitFor<T>(what: string, probe: () => T | undefined | null | false, ms = 30_000): Promise<T> {

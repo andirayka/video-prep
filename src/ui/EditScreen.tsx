@@ -87,12 +87,7 @@ export function EditScreen(props: {
   return (
     <Screen
       title="Trim and shrink"
-      actions={
-        <>
-          <Button testID="export" title="Make the video" onPress={start} disabled={!ready} />
-          <Button testID="pick-another" title="Pick another" outline onPress={props.onPickAnother} />
-        </>
-      }
+      actions={<Button testID="export" title="Make the video" onPress={start} disabled={!ready} />}
     >
       {picture ? <Image source={{ uri: picture }} style={styles.picture} /> : <View style={styles.picture} />}
       <Timeline
@@ -143,6 +138,7 @@ export function EditScreen(props: {
           onPress={() => onChange({ ...draft, trim: { ...trim, startMs: plan.copyFromMs! } })}
         />
       )}
+      <Button testID="pick-another" title="Pick another" outline onPress={props.onPickAnother} />
     </Screen>
   );
 }
@@ -182,7 +178,7 @@ function describe(plan: Plan | null, video: VideoInfo): [string, string] {
 }
 
 const styles = StyleSheet.create({
-  picture: { height: 140, borderRadius: 14, backgroundColor: COLORS.ink, resizeMode: 'contain' },
+  picture: { height: 110, borderRadius: 14, backgroundColor: COLORS.ink, resizeMode: 'contain' },
   times: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   time: { fontSize: 20, fontWeight: '700', color: COLORS.ink, fontVariant: ['tabular-nums'] },
   length: { fontSize: 18, color: COLORS.muted, fontVariant: ['tabular-nums'] },

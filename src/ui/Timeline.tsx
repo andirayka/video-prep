@@ -61,6 +61,11 @@ function TrimHandle(props: Props & { handle: Handle; left: number; msPerPoint: n
   const responder = useMemo(() => {
     let from = 0;
     const position = () => (handle === 'start' ? latest.current.trim.startMs : latest.current.trim.endMs);
+    const moveBy = (points: number) => {
+      const { trim: now, durationMs, msPerPoint, onChange } = latest.current;
+      const next = moveHandle(now, handle, from + points * msPerPoint, durationMs);
+      if (next.startMs !== now.startMs || next.endMs !== now.endMs) onChange(next);
+    };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       // The screen scrolls. A drag that began on a handle stays with the handle.
@@ -68,11 +73,9 @@ function TrimHandle(props: Props & { handle: Handle; left: number; msPerPoint: n
       onPanResponderGrant: () => {
         from = position();
       },
-      onPanResponderMove: (_, gesture) => {
-        const { trim: now, durationMs, msPerPoint, onChange } = latest.current;
-        const next = moveHandle(now, handle, from + gesture.dx * msPerPoint, durationMs);
-        if (next.startMs !== now.startMs || next.endMs !== now.endMs) onChange(next);
-      },
+      onPanResponderMove: (_, gesture) => moveBy(gesture.dx),
+      // A busy phone can skip the last moves, and `dx` does not include where the finger was lifted.
+      onPanResponderRelease: ({ nativeEvent }, gesture) => moveBy(nativeEvent.pageX - gesture.x0),
     });
   }, [handle]);
 

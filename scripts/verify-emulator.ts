@@ -121,7 +121,7 @@ async function drag(handle: 'start' | 'end', toSeconds: number, clipSeconds: num
 
 /** The progress screen never rests, so it cannot be searched. Its one button is where this one is. */
 async function startExport() {
-  const cancelAt = centre(await find('pick-another'));
+  const cancelAt = centre(await find('export'));
   await tap('export');
   return cancelAt;
 }
